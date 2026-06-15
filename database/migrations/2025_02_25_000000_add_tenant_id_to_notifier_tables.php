@@ -19,6 +19,13 @@ return new class extends Migration
                 $table->unsignedBigInteger($tenantColumn)->nullable()->after('id');
                 $table->index($tenantColumn);
             });
+
+            // Replace the global `type` unique with a per-tenant composite unique
+            $this->dropUniqueIfExists('notifier_channels', 'notifier_channels_type_unique');
+
+            Schema::table('notifier_channels', function (Blueprint $table) use ($tenantColumn) {
+                $table->unique([$tenantColumn, 'type'], 'notifier_channels_tenant_type_unique');
+            });
         }
 
         // Add tenant_id to notifier_templates
@@ -82,8 +89,14 @@ return new class extends Migration
     {
         $tenantColumn = config('notifier.multitenancy.tenant_column', 'tenant_id');
 
-        // Remove tenant_id from notifier_channels
+        // Remove tenant_id from notifier_channels and restore global unique
         if (Schema::hasColumn('notifier_channels', $tenantColumn)) {
+            $this->dropUniqueIfExists('notifier_channels', 'notifier_channels_tenant_type_unique');
+
+            Schema::table('notifier_channels', function (Blueprint $table) {
+                $table->unique('type', 'notifier_channels_type_unique');
+            });
+
             Schema::table('notifier_channels', function (Blueprint $table) use ($tenantColumn) {
                 $table->dropIndex([$tenantColumn]);
                 $table->dropColumn($tenantColumn);

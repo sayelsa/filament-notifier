@@ -27,6 +27,10 @@ use Usamamuneerchaudhary\Notifier\Services\PreferenceService;
 use Usamamuneerchaudhary\Notifier\Services\TenantService;
 use Usamamuneerchaudhary\Notifier\Services\UrlTrackingService;
 use Usamamuneerchaudhary\Notifier\Services\ChannelService;
+use Usamamuneerchaudhary\Notifier\Policies\NotificationChannelPolicy;
+use Usamamuneerchaudhary\Notifier\Policies\NotificationPolicy;
+use Usamamuneerchaudhary\Notifier\Policies\NotificationTemplatePolicy;
+use Illuminate\Support\Facades\Gate;
 
 class NotifierServiceProvider extends PackageServiceProvider
 {
@@ -75,6 +79,10 @@ class NotifierServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        Gate::policy(NotificationChannel::class, NotificationChannelPolicy::class);
+        Gate::policy(NotificationTemplate::class, NotificationTemplatePolicy::class);
+        Gate::policy(Notification::class, NotificationPolicy::class);
+
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'notifier');
 
         $this->registerChannelsFromDatabase();
